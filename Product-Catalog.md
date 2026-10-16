@@ -53,6 +53,8 @@ All product types share these fields:
 | `masterSku` | `string` | Yes | Base SKU (variant suffixes appended) |
 | `status` | `"active" \| "draft" \| "out-of-stock" \| "pre-order"` | Yes | Controls visibility + availability |
 | `isFeatured` | `boolean` | No | Featured product flag |
+| `isNew` | `boolean` | No | "New" badge + higher sort tier |
+| `brand` | `string` | No | Product brand (omit to fall back to org `@id`) |
 | `createdAt` | `date` | Yes | Product creation date |
 | `updatedAt` | `date` | No | Last update |
 | `name` | `string` | Yes | Product display name |
@@ -63,11 +65,15 @@ All product types share these fields:
 | `video` | `VideoMedia` | No | YouTube or self-hosted video |
 | `basePrice` | `number` | Yes | Base price in **cents** ($45.00 = 4500) |
 | `options` | `NonPriceAlteringOption[]` | No | Non-price variant choices (e.g., color) |
-| `showQuantitySelector` | `boolean` | Yes | Show quantity input (default: true) |
-| `maxQuantity` | `number` | Yes | Max per order (default: 10) |
+| `variantSortOrder` | `string[]` | No | Force variant group display order by name |
+| `showQuantitySelector` | `boolean` | Yes | Show quantity input (default: `true`) |
+| `hideCartFAB` | `boolean` | Yes | Hide the cart FAB on this page (default: `false`) |
+| `maxQuantity` | `number` | Yes | Max per order (default: `10`) |
+| `stockCheckRequired` | `boolean` | Yes | Query the live stock provider for this product (default: `false`) |
+| `stockFallbackStatus` | `"out-of-stock" \| "pre-order"` | Yes | Status when live stock is zero (default: `"out-of-stock"`) |
 | `shortDescription` | `string` | Yes | Used in cards, meta, schema |
 | `relatedProductIds` | `reference("products")[]` | No | Cross-reference to other products |
-| `additionalInfo` | `AdditionalInfo[]` | No | Accordion sections (summary + content) |
+| `additionalInfo` | `AdditionalInfo[]` | No | Accordion sections, rendered by the shared `Accordion` |
 | `externalLinks` | `ExternalLink[]` | No | Links to Amazon, eBay, etc. |
 | `seo` | `{ title?, description? }` | No | Per-product SEO overrides |
 | `body` | MDX content | No | Full product description (rendered as HTML) |
@@ -200,6 +206,25 @@ options:
 
 `options` render as selectors in UI. No price impact. Each choice's `skuSuffix` contributes to `finalSku`.
 
+### Multi-select options
+
+Set `multiSelect: true` to render an option as checkboxes instead of a single select. `pickCount` (integer ≥ 2) fixes how many choices must be picked; omit it to allow any number.
+
+```mdx
+options:
+  - name: Toppings
+    multiSelect: true
+    pickCount: 2
+    choices:
+      - { name: Nuts, skuSuffix: NUT }
+      - { name: Berries, skuSuffix: BERRY }
+      - { name: Chocolate, skuSuffix: CHOC }
+```
+
+Each pick adds its own hyphen-prefixed suffix — `PROD-NUT-BERRY` — unlike single-select options, which concatenate without separators. The add-to-cart button stays disabled until the selection matches `pickCount` (or is non-empty when `pickCount` is omitted). The calc engine validates the same rule server-side. `variantSortOrder` also accepts option-group names.
+
+Choices and price variants share optional display fields: `moreInfo` (tooltip details), `iconSource` (`"emoji" | "r2Asset" | "http"`) + `icon`, and `showLabel` (default `true`).
+
 ### SKU concatenation
 
 Formula: `masterSku + price-suffix + nonprice-suffix`
@@ -293,19 +318,7 @@ Each variant tracks its own stock. The `AddToCartForm` validates stock before di
 
 **File**: `src/content/blog/`
 
-Minimal schema for blog posts:
-
-```ts
-const blog = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/blog" }),
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    pubDate: z.coerce.date(),
-    author: z.string().optional(),
-  }),
-});
-```
+The blog is a full content collection with its own schema, routes, and SEO — see [[Blog System]]. Post frontmatter is validated against `blogPostSchema` (`title`, `seo`, `subtitle`, `summary`, `faq`, `pubDate`/`updatedAt`, `author`, `heroImage*`, `category`, `keywords`, `citations`, `draft`, `readTime`), and `author` is constrained to the keys of `blogAuthors` in `src/features/shared/team.data.js`.
 
 
 ## Category setup
@@ -321,7 +334,7 @@ export const categorySchema = z.enum([
 ]);
 ```
 
-This must match `shopHubSEO` keys in `siteInfo.js`, for SEO. Add/remove values to match your catalog. See [[Configuration]] §4.
+This must match `shopHubSEO` keys in `features/shop/shopHubSEO.js`, for SEO. Add/remove values to match your catalog. See [[Configuration]] §4.
 
 
 ## Creating a new product
@@ -346,4 +359,4 @@ Template: copy `generic-physical.mdx` *(or the appropriate template)* and edit.
 | `src/features/shop/ProductCard.astro` | Collection grid card |
 
 
-## Next: [[Payment Gateways and Post-Purchase]]
+## Next: [[Blog System]]

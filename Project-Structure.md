@@ -8,7 +8,6 @@ astro-ecom-template/
 ├── astro.config.mjs          # Astro config: adapter, integrations, fonts, images, env, sessions
 ├── package.json             
 ├── tsconfig.json             # TypeScript config + path aliases
-├── vitest.config.ts          # Vitest test runner config
 ├── worker-configuration.d.ts # Generated CF binding types (run `npm run generate-types`)
 ├── wrangler.jsonc            # Cloudflare: project name, KV/D1/R2 bindings
 ├── .dev.vars.example         # Template for local dev secrets
@@ -24,22 +23,24 @@ astro-ecom-template/
 ```
 src/
 ├── actions/
-│   └── index.ts             # Central Astro Actions registry (5 actions exported)
+│   └── index.ts             # Central Astro Actions registry (6 actions exported)
 │
 ├── assets/
 │   └── images/              # Local UI graphics (logos, structural images)
 │
 ├── components/              # Reusable framework-agnostic UI components
+│   ├── Accordion/           # Shared <accordion-list> (product info, blog FAQ)
 │   ├── AlsoAvailableIcons.astro
 │   ├── BentoCarousel/       # Marketing grid (feature/media/stats cards)
-│   ├── Carousel/            # Carousel (vanilla Web Component)
+│   ├── Carousel/            # Carousel + FeaturedProductCarousel (vanilla Web Component)
 │   ├── DatePicker/          # Flatpickr wrapped as Web Component
 │   ├── Forms/               # Reusable form components (AddressForm.astro)
 │   ├── InstagramFeed.astro  # Embedded Instagram grid via behold.so
 │   ├── Overlays/            # Announcement banner, promo modal, cookie toast, center modal
 │   ├── StepProgressBar.astro
-│   ├── Tooltips/            # Tooltip component
-│   └── YoutubeEmbed.astro   # Lazy-loaded YouTube iframe (privacy mode)
+│   ├── Tooltips/            # Tooltip component (Popover API)
+│   ├── YoutubeEmbed.astro   # Inline lazy-loaded YouTube iframe
+│   └── YouTubeModal/        # YouTube video in a popover modal
 │
 ├── content/
 │   ├── blog/                # MDX blog posts
@@ -53,6 +54,8 @@ src/
 │       └── 0001_create_orders_table.sql  # Orders table schema
 │
 ├── features/                # Feature-sliced domains (each owns models, logic, scripts, stores)
+│   ├── blog/                # Blog display + Schema.org (BlogCard, BlogpostCoreUI, blog-schema)
+│   │
 │   ├── calc-engine/         # Deterministic pricing pipeline
 │   │   ├── api/             # API Resolvers (base-product, shipping, taxes, promos)
 │   │   ├── modifiers/       # Pipeline stages (price, shipping, taxes, promos, subscription)
@@ -106,6 +109,8 @@ src/
 │   │   ├── channels/        # Google Apps Script, Slack, Generic adapters
 │   │   └── notify-team.test.js
 │   │
+│   ├── live-stock/          # Live inventory providers (Baserow adapter + orchestrator)
+│   │
 │   ├── payment-gateways/    # Payment provider factory + adapters
 │   │   ├── gateway.model.ts # Normalized payment event schemas
 │   │   ├── gateway.utils.ts
@@ -119,6 +124,7 @@ src/
 │   │
 │   ├── shared/              # Site-wide config, styles, scripts
 │   │   ├── siteInfo.js      # Store identity (name, address, socials, SEO)
+│   │   ├── team.data.js     # Author/team registry (feeds blog author schema)
 │   │   ├── shared.model.ts  # Shared Zod schemas (email, deliveryMethod)
 │   │   ├── scripts/         # Utility scripts (utils.js, asset-handling/r2-linking.js)
 │   │   └── styles/          # CSS (global.css → custom/ → foundation/ → layouts/ → others/)
@@ -132,7 +138,6 @@ src/
 │   │   ├── AddToCartForm/       # Add to cart with validation
 │   │   ├── PurchaseSubscriptionForm/
 │   │   ├── QuickViewModal/      # Product quick view
-│   │   ├── AdditionalInfo/      # Product info accordion
 │   │   └── shop-init.js
 │   │
 │   └── users/               # Session-based user management
@@ -144,12 +149,14 @@ src/
 │   ├── BaseLayout.astro     # Root: Meta, Schema, fonts, ClientRouter, view transitions
 │   ├── StandardLayout.astro # Full: Header, Footer, Cart, announcements
 │   ├── ShopLayout.astro     # Extends Standard: category nav, FAQ
+│   ├── BlogLayout.astro     # Blog hub/author/category: banner, category nav, grid
 │   ├── BlankLayout.astro    # Minimal: checkout success, failure
 │   └── modules/             # Layout modules (Header, Footer, Meta, Schema)
 │
 └── pages/                   # Routes (file-based)
     ├── index.astro          # Home page
     ├── about.astro          # About page
+    ├── blog/                # Blog hub, category, author, post (paginated)
     ├── checkout.astro       # Checkout form
     ├── checkout/            # success.astro, failure.astro, subscription.astro
     ├── faq.astro            # FAQ page
@@ -230,6 +237,8 @@ Defined in `tsconfig.json` to use the shortest alias available:
 | `@log-alert/*` | `src/features/log-alert/*` | Logging feature |
 | `@shared/*` | `src/features/shared/*` | Shared config/scripts |
 | `@shop/*` | `src/features/shop/*` | Shop feature |
+| `@blog/*` | `src/features/blog/*` | Blog feature |
+| `@live-stock/*` | `src/features/live-stock/*` | Live-stock providers |
 | `@users/*` | `src/features/users/*` | Users feature |
 | `@calc-engine/*` | `src/features/calc-engine/*` | Calc engine |
 | `@checkout/*` | `src/features/checkout/*` | Checkout feature |

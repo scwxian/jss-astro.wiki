@@ -59,6 +59,7 @@ All visual design lives in CSS custom properties. Light theme by default, dark t
   /* Font weights */
   --body-font-weight: 400;
   --bold-font-weight: 650;
+  --accordion-font-weight: 500;    /* 400 in dark mode */
 
   /* Image overlay masks (generic opacity levels) */
   --image-overlay-color-less: rgba(255, 255, 255, 0.1);
@@ -68,24 +69,26 @@ All visual design lives in CSS custom properties. Light theme by default, dark t
   /* Shadows */
   --header-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
 
-  /* Light theme (default) */
-  --bg: #ffffff;
-  --accent-bg: #f1f5f9;
-  --text: #0f172a;
-  --text-light: #64748b;
-  --border: #e2e8f0;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
+  /* Light theme (default) — all colors are oklch() */
+  --bg: oklch(1 0 0);
+  --accent-bg: oklch(0.97 0.01 260);
+  --text: oklch(0.22 0.02 260);
+  --text-light: oklch(0.55 0.02 260);
+  --border: oklch(0.92 0.01 260);
+  --accent: oklch(0.52 0.20 260);
+  --accent-hover: oklch(0.46 0.20 260);
 
-  /* Semantic colors */
-  --code: #e11d48;
-  --marked: #fef9c3;
-  --disabled: #cbd5e1;
-  --error: #dc2626;
-  --success: #16a34a;
-  --warning: #d97706;
+  /* Semantic colors (oklch, own hues) */
+  --code: oklch(0.55 0.20 20);     /* hue 350 in dark */
+  --marked: oklch(0.97 0.08 100);
+  --disabled: oklch(0.87 0.01 260);
+  --error: oklch(0.55 0.20 25);
+  --success: oklch(0.60 0.15 150);
+  --warning: oklch(0.65 0.15 70);
 }
 ```
+
+Neutrals and accent share hue **260** for a cohesive palette; semantic colors use their own hues. Change the base hue to shift the whole theme, then adjust the dark-mode overrides (same file, `@media (prefers-color-scheme: dark)`) to keep AA contrast.
 
 ---
 
@@ -152,7 +155,7 @@ All 6 files imported globally via `global.css`. Every page gets these.
 | `base.css` | CSS reset (`*::before/after` box-sizing), z-index scale, body grid (`1fr min(55rem, 90%) 1fr`), `hidden-visually` utility |
 | `header-footer.css` | Sticky header, responsive nav, mobile menu, footer columns, subgrid alignment |
 | `sections.css` | Section padding (`3.5rem`), `.section-title`/`.section-subtitle`/`.section-body`/`.section-cta`, `.center-layout`, `.break-section` with image backgrounds |
-| `ui-elements.css` | Unified `.button` style (+ `.button.right` variant), headings, links, form inputs, images/video (`max-width: 100%`), tables, `<details>` accordion, `.notice`, `.tooltip`, cart item styles |
+| `ui-elements.css` | Unified `.button` style (+ `.button.right` variant), headings, links, form inputs, images/video (`max-width: 100%`), dark-aware zebra-striped tables, `<details>` accordion, `.notice`, `.tooltip`, cart item styles |
 | `animations.css` | Scroll-triggered `.animate-element` + `.is-visible` (fade, slide), `.shimmer` skeleton loaders, `.seamless-marquee` banner, `.spin` spinner, `.loading-dots` |
 | `utility.css` | Zero overrides: `m-b-0`, `m-t-0`, `m-l-0`, `m-r-0`, `m-0`, `p-b-0`, `p-t-0`, `p-l-0`, `p-r-0`, `p-0` + `.text-left`/`.text-center`/`.text-right` |
 

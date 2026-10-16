@@ -11,7 +11,8 @@ Three components share one `BaseCarousel` Web Component — a scroll-snap track 
 |-----------|----------|------|---------|
 | `BaseCarousel` + `base-carousel.js` | `Carousel/` | Web Component (`<base-carousel>`) | Scroll-snap carousel shell. Arrows, dot nav, IntersectionObserver active-slide tracking, auto-cycle with mouse/touch pause. |
 | `ImageCarousel` | `Carousel/` | Astro component | Generic image carousel. Three source strategies (public assets → `<img>`, R2/remote → Astro `Image` with `inferSize`, imported metadata → `Image`). Optional per-slide `<a>` link. |
-| `ProductCarousel` | `Carousel/` | Astro component | Product gallery for detail pages. Image slides via R2/URL resolution (`getAssetUrl`), plus YouTube iframe and self-hosted `<video>` support. |
+| `ProductCarousel` | `Carousel/` | Astro component | Product gallery for detail pages. Image slides via R2/URL resolution (`getAssetUrl`), plus YouTube iframe and self-hosted `<video>` support. Clicking an image opens a full-screen lightbox. |
+| `FeaturedProductCarousel` | `Carousel/` | Astro component | Showcase of products where `isNew` or `isFeatured` (excluding draft/out-of-stock/pre-order), featured-first then cheapest. Renders nothing when empty. |
 
 
 ## Bento Carousel
@@ -81,6 +82,7 @@ Third-party content embeds with privacy and performance in mind.
 |-----------|----------|------|---------|
 | `InstagramFeed` | `components/` | Astro component | Embedded Instagram grid fetched from behold.so API. |
 | `YoutubeEmbed` | `components/` | Astro component | Lazy-loaded YouTube iframe with `youtube-nocookie.com` (privacy-enhanced). Loads iframe only on user click or scroll proximity. |
+| `YouTubeModal` + `youtube-modal.js` | `YouTubeModal/` | Web Component | Opens a YouTube video or playlist in a global popover modal. Used from product MDX bodies. |
 
 
 ## FAQ
@@ -94,14 +96,23 @@ JSON-driven FAQ display with category tabs and auto-generated Schema.org `FAQPag
 | `faq.json` | `features/faq/` | JSON data | FAQ content: array of `{ category, questions: [{ q, a }] }`. |
 
 
-## Tooltips
+## Accordion
 
-Hover/click tooltip system using a single global `<div>`. Shows tooltip content stored in `data-tooltip-content` attributes.
+Shared expandable list used by product details and blog FAQs — see [[Shop and Product UI#accordion]].
 
 | Component | Location | Type | Purpose |
 |-----------|----------|------|---------|
-| `Tooltip` | `Tooltips/` | Astro component | Trigger element — renders an info icon (`<svg>`) or slots custom content. Binds `data-tooltip-content` attribute. |
-| `tooltips.js` | `Tooltips/` | Vanilla JS | Single global tooltip element. Positioned via `getBoundingClientRect` with overflow-edge detection. Hover to show, click to lock/unlock. Cleans up on `astro:before-swap`. |
+| `Accordion` + `accordion.js` | `Accordion/` | Web Component (`<accordion-list>`) | Renders `{ summary, content }[]` as animated `<details>` sections. |
+
+
+## Tooltips
+
+Hover/click tooltips built on the native **Popover API** — one global `.tooltip` element rendered in the top layer, so it never fights component stacking contexts.
+
+| Component | Location | Type | Purpose |
+|-----------|----------|------|---------|
+| `Tooltip` | `Tooltips/` | Astro component | Trigger element — renders an info icon (`<svg>`) or slots custom content. Binds `data-tooltip-content`. |
+| `tooltips.js` | `Tooltips/` | Vanilla JS | Global tooltip (`popover="manual"`). Positions via `getBoundingClientRect` with overflow-edge detection, fades in, closes on hover-out, and locks open on click. |
 
 
 ## Misc
@@ -123,7 +134,8 @@ Standalone utility components.
 | `components/Carousel/BaseCarousel.astro` | Carousel Web Component wrapper (arrows, dots, slot) |
 | `components/Carousel/base-carousel.js` | Carousel logic (active slide, auto-cycle) |
 | `components/Carousel/ImageCarousel.astro` | Generic image carousel |
-| `components/Carousel/ProductCarousel.astro` | Product gallery with video support |
+| `components/Carousel/ProductCarousel.astro` | Product gallery with video + lightbox |
+| `components/Carousel/FeaturedProductCarousel.astro` | New/featured product showcase |
 | `components/BentoCarousel/BentoCarousel.astro` | Tab-based marketing carousel |
 | `components/BentoCarousel/bento-carousel.js` | Tab sync + scroll navigation |
 | `components/BentoCarousel/BentoFeatures/BentoFeatures.astro` | Feature/stat/media card grid |
@@ -145,8 +157,10 @@ Standalone utility components.
 | `components/InstagramFeed.astro` | Instagram embed |
 | `components/YoutubeEmbed.astro` | Lazy YouTube embed |
 | `components/StepProgressBar.astro` | Checkout progress bar |
+| `components/Accordion/Accordion.astro` | Shared accordion list |
+| `components/YouTubeModal/YouTubeModal.astro` | YouTube popover modal trigger |
 | `components/Tooltips/Tooltip.astro` | Tooltip trigger |
-| `components/Tooltips/tooltips.js` | Global tooltip positioning |
+| `components/Tooltips/tooltips.js` | Global tooltip (Popover API) |
 | `components/AlsoAvailableIcons.astro` | External platform links |
 | `features/faq/FaqTab.astro` | FAQ category tab |
 | `features/faq/FaqCategory.astro` | FAQ question/answer list |

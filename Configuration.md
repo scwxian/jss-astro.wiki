@@ -48,10 +48,18 @@ export const siteInfo = {
   },
   defaultCurrency: "USD",           // ISO 4217 currency code
   shippingDestinations: ["US", "CA"], // ISO 3166 country codes
+  companyProfiles: {                 // → Schema.org sameAs + Wikidata identifier
+    linkedin: "https://www.linkedin.com/company/yourstore/",
+    googleBusiness: "https://maps.app.goo.gl/...",
+    wikidata: "https://www.wikidata.org/wiki/Q000000",
+  },
+  foundingDate: "2025",
+  slogan: "Quality products, fair prices",
+  knowsAbout: ["Online Retail", "E-commerce"],
   keywords: "online store, ...",    // Meta keywords
   legalBusinessName: "YOUR STORE NAME LLC",
   legalBusinessAddress: "...",
-  legalBusinessRegNo: "123456789",
+  legalBusinessRegNo: "123456789",  // → company registration in org schema
 };
 
 // Maps ISO country codes to full names for Schema.org
@@ -62,22 +70,15 @@ export const countryCodeMap = {
   SG: "Singapore",
 };
 
-// Category/subcategory-specific SEO metadata for shop pages
-export const shopHubSEO = {
-  "all": {
-    title: `Shop All Products | ${siteInfo.name}`,
-    hiddenH1: "Browse Our Full Collection",
-    description: "...",
-    moreInfo: [{ q: "Why shop with us?", a: "..." }],
-  },
-  // Add entries per category/subcategory slug
-};
+// Deduped social + company-profile URLs for Schema.org sameAs
+export const orgSameAs = [...Object.values(siteInfo.socials), ...Object.values(siteInfo.companyProfiles)].filter(Boolean);
 ```
 
-**About shopHubSEO**:
-* **What is it**: This is the SEO for all of your shop hub pages, specifically your `/shop/`, `/shop/[category]/` and `/shop/[category]/[subcategory]` pages.
-* **Why**: I found that it was easier to define it all in a single place, as it allows you to see the overall keywords that you're targeting and adjust your SEO easily to tweak keywords as needed.
-* **Matching Keys**: These must match category/subcategory slugs in your `content.config.ts` category enum. See [[Product Catalog]] for category setup.
+**About the hub SEO files**: shop and blog hub SEO live outside `siteInfo.js` now:
+* `src/features/shop/shopHubSEO.js` — `/shop/`, `/shop/[category]/`, `/shop/[category]/[subcategory]` metadata (`pageSubtitle` + `moreInfo`).
+* `src/features/blog/blogHubSEO.js` — `/blog/` and `/blog/category/*` metadata (`pageTitle` + `pageSubtitle`).
+
+**Why**: keeping hub SEO in one place makes it easy to see the keywords you're targeting and adjust them in one spot. **Matching keys** must match the slug (`all`) plus each category/subcategory — values from the `categorySchema` enum in `content.config.ts` (shop) or post frontmatter (blog). See [[Product Catalog]] for category setup.
 
 
 ## 2. Cloudflare Resources
@@ -161,6 +162,8 @@ cp .env.example .env
 | `NOTIFY_SECRET` | No | Alert notification auth | Alerts log but don't notify |
 | `NOTIFY_SLACK_WEBHOOK_URL` | No | Slack alert notifications | Slack channel skipped |
 | `NOTIFY_GENERIC_WEBHOOK_URL` | No | Generic alert webhook | Generic channel skipped |
+| `ACTIVE_STOCK_PROVIDER` | No | Live-stock provider (`baserow`) | Live stock checks skipped |
+| `BASEROW_API_TOKEN` | No (if Baserow) | Baserow API authentication | Live stock checks fail closed |
 
 ### Env var architecture
 
@@ -190,7 +193,7 @@ export const categorySchema = z.enum([
 ]);
 ```
 
-Add or remove values as needed. These map to URL segments (`/shop/products/`, `/shop/digital/`, etc.) and must match `shopHubSEO` keys in `siteInfo.js`.
+Add or remove values as needed. These map to URL segments (`/shop/products/`, `/shop/digital/`, etc.) and must match `shopHubSEO` keys in `features/shop/shopHubSEO.js`.
 
 See [[Product Catalog]] for full category + product setup.
 
@@ -225,11 +228,9 @@ See [[Product Catalog]] for more details.
 ]
 ```
 
-### Blog (optional)
+### Blog
 
-`.mdx` files in `src/content/blog/`. Minimal schema: title, description, pubDate, author.
-
-*Not fully fleshed out because I haven't starting writing a blog yet, but I assume it would be much more simpler than ecommerce, amirite bois? hahahahah ...right?*
+`.mdx` files in `src/content/blog/` with a full schema — title, SEO, summary, FAQ, dates, author, hero image, category, keywords, citations, draft flag, and read time. Authors come from `src/features/shared/team.data.js`. See [[Blog System]].
 
 
 ## 6. Styles
@@ -289,6 +290,7 @@ image: {
   remotePatterns: [
     { protocol: "https", hostname: `assets.${siteInfo.domain}` },
     { protocol: "https", hostname: "images.unsplash.com" },
+    { protocol: "https", hostname: "placehold.co" },
   ],
 },
 ```

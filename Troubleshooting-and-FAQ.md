@@ -75,6 +75,27 @@
 - Use `getAssetUrl()` not hardcoded URLs
 - See [[Assets and Images]]
 
+### Live stock always shows "Out of stock" / "Unavailable"
+
+**Cause**: a `stockCheckRequired` product with no provider configured, or a missing `BASEROW_TABLE_ID` / token.
+
+**Fix**:
+- Set `BASEROW_TABLE_ID` in `providers/baserow.adapter.ts` and `BASEROW_API_TOKEN` in `.env` / `.dev.vars`
+- Confirm `ACTIVE_STOCK_PROVIDER` matches a registered provider
+- The action fails closed, so any provider error surfaces as `unavailable`
+- See [[Shop and Product UI#live-stock]]
+
+## Blog Issues
+
+### Blog post component doesn't render
+
+**Cause**: An MDX component isn't in the `/blog/` auto-import scope.
+
+**Fix**:
+- Blog MDX auto-imports `BlogpostImage`, `BlogpostVideo`, and `BlogProductList` — use them without `import` lines
+- New shared component? Add its path to the `/blog/` scope in `astro.config.mjs`, before `mdx()`
+- See [[Blog System]]
+
 ## Database Issues
 
 ### D1 errors: "no such table: orders"

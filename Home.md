@@ -21,6 +21,7 @@
 - [[Calc Engine]]: Shows how the deterministic pricing pipeline hows — pure functions, integer-cent math, config-driven modifiers.
 - [[Cart and Checkout]]: Explains the dual cart system, two-lane checkout orchestrator, idempotency lock, D1 orders, Astro Actions.
 - [[Product Catalog]]: The MDX product catalog with Zod-validated content collections. Variants, inventory, categories.
+- [[Blog System]]: MDX blog with hub/category/author/post routes, draft preview, and Schema.org enrichment.
 - [[Payment Gateways and Post-Purchase]]: Explains the Factory+Adapter pattern for payment providers, webhook handling and post-purchase workflows.
 - [[Collections System]]: The content-agnostic browsing layer — pagination, infinite scroll, category navigation, breadcrumbs. Works with any Astro content collection.
 - [[Shop and Product UI]]: Product display and purchasing UI. Variant selectors, add-to-cart flow, QuickView modal, subscription forms, product-level SEO.
@@ -53,7 +54,7 @@
 - **Copy-paste feature slicing**: Every `src/features/` folder is self-contained. Pull just the cart, checkout, or catalog into any existing Astro project.
 - **No platform lock-in**: Own all code under MIT. Deploy to any Cloudflare account. Switch payment gateways with one env var. No vendor SaaS dependency.
 - **Code-first product management**: Products as `.mdx` files in your repo. Git-tracked, PR-reviewable. 
-- **Edge-native, serverless stack**: Astro 6 on Cloudflare Workers. D1 (SQLite), KV, R2 for storage. No VPS, no Docker, no database server.
+- **Edge-native, serverless stack**: Astro 7 on Cloudflare Workers. D1 (SQLite), KV, R2 for storage. No VPS, no Docker, no database server.
 
 ## License
 

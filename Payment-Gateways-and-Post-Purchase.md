@@ -140,6 +140,10 @@ Handles:
 - `invoice.payment_failed` → payment failure
 - `customer.subscription.deleted` → subscription cancelled
 
+### Webhook idempotency
+
+Stripe can re-deliver events. `stripe.ts` dedupes on the event id: it checks `IDEMP_CHKOUT_KV` for `wh_${eventId}` and skips if present, otherwise marks it processed (24h TTL) **before** the event switch. The adapter's normalizer also handles newer Stripe invoice shapes — `billing_reason`, and the subscription id nested under `parent.subscription_details.subscription` — so recurring `invoice.paid` events resolve their subscription correctly.
+
 ### Billing alignment
 
 The Stripe adapter builds one of three checkout session configurations based on `cartState.subscriptionMetadata`:

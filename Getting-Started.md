@@ -14,7 +14,7 @@ cd my-store
 npm install
 ```
 
-This installs Astro 6, the Cloudflare adapter, nanostores, MDX support, and dev tooling (Vitest, MSW, wrangler).
+This installs Astro 7, the Cloudflare adapter, nanostores, MDX support, and dev tooling (Vitest, MSW, wrangler).
 
 ## First development run
 
@@ -32,12 +32,14 @@ npm run dev -- --host
 
 - **Home page** — split into "sections" to showcase different section layouts from `/styles/section-layouts/` dir
 - **Shop Hub pages** — Paginated product grid with demo products (`/shop/`, `/shop/[category]/`)
+- **Blog** — Sample posts at `/blog/`, browsable by category and author
 - **Product pages** — Sample MDX products at `/products/{slug}`
 - **Checkout** — Functional form at `/checkout` (won't complete without payment gateway keys)
 - **Static pages** — About, FAQ, Privacy Policy, Terms, etc.
 
 The demo uses placeholder content from:
 - `src/content/products/*.mdx` — replace with real products
+- `src/content/blog/*.mdx` — replace with real blog posts
 - `src/features/faq/faq.json` — replace with real FAQs
 - `src/features/shared/siteInfo.js` — replace with your store info
 

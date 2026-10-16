@@ -18,6 +18,10 @@ The boilerplate is static-first, with `output: "static"` in `astro.config.mjs` �
 | Checkout Failure | `/checkout/failure` | BlankLayout | Static | Payment failure page |
 | About | `/about` | StandardLayout | Static | About page |
 | FAQ | `/faq` | StandardLayout | Static | JSON-driven FAQ with tabs |
+| Blog Hub | `/blog/` | BlogLayout | Static | Paginated post grid, category nav |
+| Blog Category | `/blog/category/{category}/` | BlogLayout | Static | Category-filtered posts |
+| Blog Author | `/blog/author/{author}/` | StandardLayout | Static | Author profile + their posts |
+| Blog Post | `/blog/{slug}/` | StandardLayout | Static | Full post with FAQ + related posts |
 | Webhooks | `/api/webhooks/*` | N/A | Dynamic | Webhooks API Endpoints |
 | Links | `/links` | BlankLayout | Static | External links hub |
 | Privacy Policy | `/privacy-policy` | StandardLayout | Static | Legal |
@@ -49,6 +53,10 @@ BaseLayout.astro
       │     └── CollectionSubCategoryNav
       │     └── FAQ accordion
       │
+      ├── BlogLayout.astro (extends StandardLayout)
+      │     └── Blog banner + CollectionCategoryNav
+      │     └── CollectionHubWrapper grid of BlogCard
+      │
       └── BlankLayout.astro
             └── <slot />  (no header, footer, or cart)
 ```
@@ -59,6 +67,7 @@ BaseLayout.astro
 | `BaseLayout` | (root) | `<head>` (Meta + Schema), fonts, `ClientRouter`, global CSS |
 | `StandardLayout` | `BaseLayout` | Header, Footer, Cart, overlays, `<slot/>` |
 | `ShopLayout` | `StandardLayout` | Category nav sidebar, subcategory nav, FAQ accordion |
+| `BlogLayout` | `StandardLayout` | Blog banner, category nav, post grid, hero post |
 | `BlankLayout` | `BaseLayout` | `<slot/>` only — no header (or `SimpleHeader` on checkout), footer, or cart. Used for `/checkout/*` pages *(wrapped by CheckoutLayout.astro)* and the `/links/` page. |
 
 
@@ -83,6 +92,7 @@ Each route type is documented in its feature's page:
 
 - **Product pages** (`/products/[slug]`) → [[Shop and Product UI]]
 - **Shop pagination** (`/shop/[...]`) → [[Collections System]]
+- **Blog routes** (`/blog/[...]`) → [[Blog System]]
 - **Checkout routes** (`/checkout`) → [[Cart and Checkout]]
 - **API webhooks** (`/api/webhooks/*`) → [[Payment Gateways and Post-Purchase]]
 
@@ -104,6 +114,7 @@ Enabled via `<ClientRouter />` in `BaseLayout`. SPA-like cross-fade between page
 | `layouts/BaseLayout.astro` | Root layout |
 | `layouts/StandardLayout.astro` | Full layout (most pages) |
 | `layouts/ShopLayout.astro` | Collection pages layout |
+| `layouts/BlogLayout.astro` | Blog hub/category layout |
 | `layouts/BlankLayout.astro` | Minimal layout |
 | `layouts/modules/Header.astro` | Main header |
 | `layouts/modules/SimpleHeader.astro` | Checkout header |
@@ -113,6 +124,10 @@ Enabled via `<ClientRouter />` in `BaseLayout`. SPA-like cross-fade between page
 | `pages/shop/[...page].astro` | All products |
 | `pages/shop/[category]/[...page].astro` | Category page |
 | `pages/shop/[category]/[subcategory]/[...page].astro` | Subcategory page |
+| `pages/blog/[...page].astro` | Blog hub |
+| `pages/blog/[slug].astro` | Blog post |
+| `pages/blog/category/[category]/[...page].astro` | Blog category |
+| `pages/blog/author/[author].astro` | Blog author |
 | `pages/checkout.astro` | Checkout form |
 | `pages/checkout/success.astro` | Order confirmation |
 | `pages/checkout/failure.astro` | Payment failure |

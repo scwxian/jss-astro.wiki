@@ -2,7 +2,7 @@
 The content-agnostic browsing layer for navigating any Astro content collection. Pagination, infinite scroll, category navigation, breadcrumbs. It's the shell — you can slot in product cards, blog post cards, or whatever item component makes sense for your collection.
 
 > [!NOTE]
-> This system doesn't know about products, variants, or pricing. It deals with arrays of items, URLs, and pagination state. The same code could paginate `/blog/` posts by swapping `"products"` to `"blog"` in the route helpers — just pass in a different content collection.
+> This system doesn't know about products, variants, or pricing. It deals with arrays of items, URLs, and pagination state. Products and blog posts both ride on it — each passes its own content collection and sort/filter config into the same route helpers.
 
 ## Routing structure
 
@@ -54,26 +54,32 @@ Grid uses CSS variables for column count: `--mobile-cols` (default 2) and `--des
 
 **File**: `src/features/collections/collection-route-helpers.js`
 
-Three pagination functions, all sharing the same pattern:
+A generic core plus two configs (products, blog). The core takes `{ pageSize, published, sort }` options:
 
 ```js
-export async function getPaginatedCollectionPaths(collectionName, paginate, pageSize = 12) {
-  const allItems = await getCollection(collectionName);
-  const publishedItems = allItems.filter((item) => item.data.status !== "draft");
-  const sortedItems = sortProductsByPriority(publishedItems);
-  return paginate(sortedItems, { pageSize });
-}
-
-export async function getPaginatedCategoryPaths(collectionName, paginate, pageSize = 12) { ... }
-
-export async function getPaginatedSubCategoryPaths(collectionName, paginate, pageSize = 12) { ... }
+// Generic core — collection-agnostic
+export async function getPaginatedPaths(collectionName, paginate, { pageSize, published, sort }) { ... }
+export async function getPaginatedCategoryPaths(collectionName, paginate, { pageSize, published, sort }) { ... }
 ```
 
-Each takes a `collectionName` — making it content-agnostic by design. `getPaginatedCategoryPaths` groups items by `item.data.category`, `getPaginatedSubCategoryPaths` groups by `category + subCategory` pairs. Both filter `draft` items out.
+Product config wraps the core with `productPublished`, `sortProductsByPriority`, and `SHOP_PAGE_SIZE = 12`:
 
-**Products per page**: Defaults to 12 (passed as the third argument, configurable per route).
+```js
+export function getPaginatedProductPaths(paginate, pageSize = SHOP_PAGE_SIZE)
+export function getPaginatedProductCategoryPaths(paginate, pageSize = SHOP_PAGE_SIZE)
+export async function getPaginatedSubCategoryPaths(paginate, pageSize = SHOP_PAGE_SIZE)
+```
 
-**Sorting**: `sortProductsByPriority` sorts items by status: `Best Seller` → `Active` → `Pre-Order` → `Out of Stock`. If you're using this for blog posts, you'd swap this out for date-based sorting or something else.
+Blog config wraps it with `blogPublished` (`SHOW_DRAFTS || !draft`, where `SHOW_DRAFTS = import.meta.env.DEV`), a newest-first sort, and `BLOG_PAGE_SIZE = 9`:
+
+```js
+export function getPaginatedBlogPaths(paginate, pageSize = BLOG_PAGE_SIZE)
+export function getPaginatedBlogCategoryPaths(paginate, pageSize = BLOG_PAGE_SIZE)
+```
+
+Category routes group items by `item.data.category`; subcategory routes group by `category + subCategory` pairs.
+
+**Sorting**: `sortProductsByPriority` ranks products `Featured` → `New` → `Active` → `Pre-Order` → `Out of Stock`, ties broken by ascending `basePrice`. Blog posts sort newest-first by `pubDate`.
 
 
 ## Infinite scroll
@@ -111,7 +117,7 @@ Three navigation components for browsing collection categories:
 | `CollectionSubCategoryNav` | `CollectionSubCategoryNav.astro` | Subcategory links within a category |
 | `Breadcrumb` | `Breadcrumb.astro` | Breadcrumb trail (`Home > Shop > Category > Subcategory`) |
 
-Categories are derived from the `categorySchema` enum in `content.config.ts`, while Subcategories are derived dynamically from the subcategories in the Product `.mdx` files. The breadcrumb component is also used on product detail pages to show the category hierarchy.
+Categories are derived from the `categorySchema` enum in `content.config.ts` (products) or dynamically from post frontmatter (blog); subcategories are derived from the product `.mdx` files. `CollectionCategoryNav` takes optional `categoryPath` / `published` props so the same component serves both hubs. The breadcrumb component is also used on product detail pages to show the category hierarchy.
 
 See [[Configuration]] §4 for setting up categories, and [[Shop and Product UI]] for how Breadcrumb is used on product pages.
 
@@ -119,34 +125,17 @@ See [[Configuration]] §4 for setting up categories, and [[Shop and Product UI]]
 
 **File**: `src/features/collections/collection-schema.ts`
 
-Generates Schema.org `CollectionPage` + `ItemList` structured data for each collection hub. Takes the `page.data` array (whatever content items you've paginated) and wraps them:
+Generates Schema.org `CollectionPage` + `ItemList` structured data for each collection hub. A private `buildCollectionSchema(page, buildListItem)` core is wrapped by two exported builders, each supplying its own item mapper:
 
 ```ts
-export function buildCollectionSchema(page) {
-  return {
-    "@type": "CollectionPage",
-    mainEntity: {
-      "@type": "ItemList",
-      itemListElement: page.data.map((item, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: item.data.name,
-        url: new URL(`/products/${item.id}/`, siteInfo.url).href,
-      })),
-      numberOfItems: page.data.length,
-    },
-  };
-}
+export function buildProductCollectionSchema(page)  // url /products/{id}/, first image
+export function buildBlogCollectionSchema(page)     // url /blog/{id}/, datePublished
 ```
 
-> [!NOTE]
-> Currently this function assumes item URLs use `/products/{id}/` and items have `data.name` + `data.images`. If you're using this for blog posts, you'd need to update this func to be more agnostic, either a URL resolver or plain simple field mapping/arg. The `CollectionPage`/`ItemList` wrapper itself is generic — only the item mapping is product-specific.
-
 Collection pages also get:
-- Custom `<title>` from `shopHubSEO[slug].title`
-- `<meta name="description">` from `shopHubSEO[slug].description`
-- Hidden `<h1>` from `shopHubSEO[slug].hiddenH1` (visible to search engines, visually hidden)
-- FAQ structured data from `shopHubSEO[slug].moreInfo`
+- Custom `<title>` and `<meta name="description">` from `shopHubSEO` / `blogHubSEO`
+- A visible `<h1>` from `pageTitle` (or a promoted section title) — there is no hidden `<h1>`
+- FAQ structured data from the shop entry's `moreInfo`
 
 See [[SEO and Metadata]] for full structured data documentation.
 

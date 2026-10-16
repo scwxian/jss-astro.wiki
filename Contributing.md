@@ -30,6 +30,7 @@ The boilerplate is designed to be extended without modifying core logic. Each in
 | **New payment gateway** | 1. Implement `OneTimePaymentGateway` or `SubscriptionGateway` interface<br>2. Register in `onetime.factory.ts` or `subs.factory.ts`<br>3. Add env vars to `astro.config.mjs`<br>4. Add webhook handler in `src/pages/api/webhooks/` | [[Payment Gateways and Post-Purchase]] |
 | **New notification channel** | 1. Implement `NotifyChannel` interface<br>2. Add env var to `astro.config.mjs`<br>3. Add to `notify-team.ts` fan-out list | [[Logging Alerts and Notifications]] |
 | **New post-purchase channel** | 1. Implement `PostPurchaseChannel` interface<br>2. Add env var to `astro.config.mjs`<br>3. Add to `pp.orchestrator.ts` fan-out list | [[Payment Gateways and Post-Purchase]] |
+| **New stock provider** | 1. Implement `LiveStockProvider` interface<br>2. Register it in `ls.orchestrator.ts`<br>3. Set `ACTIVE_STOCK_PROVIDER` | [[Shop and Product UI#live-stock]] |
 
 
 > [!TIP]

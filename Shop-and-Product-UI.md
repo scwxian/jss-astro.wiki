@@ -14,7 +14,7 @@ The layout wrapper for all shop collection pages — `[...page].astro`, `[catego
 
 | Section | Detail |
 |---------|--------|
-| Banner | Placeholder banner image + heading/subheading + hiddenH1 (SEO) — You can replace this with your own custom banner or designs |
+| Banner | Placeholder banner image + `pageTitle`/`pageSubtitle` (renders a visible `<h1>`) — replace with your own custom banner or design |
 | Category sidebar | `CollectionCategoryNav` + `CollectionSubCategoryNav` for filtering |
 | Grid wrapper | `<slot />` with CSS variables `--mobile-cols` / `--desktop-cols` |
 | QuickViewModal | `<QuickViewModal />` rendered here so it's always available |
@@ -26,14 +26,14 @@ The layout wrapper for all shop collection pages — `[...page].astro`, `[catego
 interface Props {
   title: string;
   description: string;
-  hiddenH1?: string;
+  pageTitle: string;
+  pageSubtitle?: string;
   moreInfo?: Array<{ q: string; a: string }>;
-  heading: string;
-  subheading?: string;
   currentCategory: string;
   currentSubCategory?: string;
-  mobileCols?: number;  // default 2
-  desktopCols?: number; // default 3
+  mobileCols?: number;   // default 2
+  desktopCols?: number;  // default 3
+  cartFabMode?: "auto";  // hide cart FAB while the cart is empty
   schemaItem?: Record<string, any>;
 }
 ```
@@ -51,13 +51,13 @@ interface Props {
 
 Compact card for collection grids. Shows:
 - First product image (with `Image` component, eager loading for first 4)
-- Status badges (Out of Stock, Pre-Order, Best Seller)
+- Status badges (New, Best Seller, Pre-Order, Out of Stock) — stacked badges are suppressed on pre-order cards
 - Product tags (first 3, joined with `//`)
 - Product name + short description
 - Price (formatted from `basePrice`)
 - Quick view trigger (hover overlay on desktop)
 
-Used inside `CollectionHubWrapper` on shop listing pages. Renders as `<li>` since it lives inside the `<ul data-collection-grid>`. The card wraps everything in an `<a>` pointing to the product page — it's a linked card, not a button.
+Used inside `CollectionHubWrapper` on shop listing pages. Renders as `<li>` since it lives inside the `<ul data-collection-grid>`. The card wraps everything in an `<a>` pointing to the product page — it's a linked card, not a button. The card is `container-type: inline-size` and reflows via `@container` queries.
 
 **Quick view**: The `data-quick-view-trigger` attribute on the link enables quick view. When clicked, `quick-view-modal.js` intercepts, fetches the product page, and injects `ProductCoreUI` into a `<dialog>`.
 
@@ -110,15 +110,15 @@ The main product page component. Renders a complete product detail view — it's
 │                                      │
 │  [Add to Cart] OR [Subscribe Now]    │
 │                                      │
-│  Additional Info (accordion)         │
+│  Accordion (More Info)               │
 │  Related Products (carousel)         │
 └──────────────────────────────────────┘
 ```
 
 It takes a single prop — the product from `getCollection("products")`. From there it delegates:
-- **Gallery** → `ProductCarousel` (images + optional video)
+- **Gallery** → `ProductCarousel` (images + optional video, click-to-open lightbox)
 - **Purchase** → `AddToCartForm` for one-time products, `PurchaseSubscriptionForm` for subscriptions
-- **Content** → rendered MDX body + `AdditionalInfo` accordion + `RelatedProducts` carousel
+- **Content** → rendered MDX body + shared `Accordion` + `RelatedProducts` carousel
 
 Used by `src/pages/products/[slug].astro` and reused by `QuickViewModal` (via fetch + innerHTML extraction). Product detail pages use `StandardLayout`, not `ShopLayout` — this component renders a single product, not a collection grid.
 
@@ -159,6 +159,8 @@ Optional selections like gift wrap, engraving, etc. Render as separate selectors
 </select>
 ```
 
+A non-price group with `multiSelect: true` renders as checkboxes instead. The customer must pick exactly `pickCount` (or any number when `pickCount` is omitted), and each pick appends a hyphen-separated suffix (`-NUT-BERRY`) rather than concatenating. `variantSortOrder` forces group display order and throws at build time on an unknown group name. See [[Product Catalog#multi-select-options]].
+
 For more info on how variants and SKUs work, see [[Product Catalog#sku-concatenation]]. For how prices are resolved, see [[Calc Engine#pipeline-architecture]].
 
 
@@ -170,7 +172,7 @@ Handles the complete add-to-cart flow for one-time products:
 
 1. **Variant resolution** — reads selected variants from `VariantSelector`
 2. **Quantity validation** — checks against `maxQuantity`
-3. **Stock validation** — for physical products, checks `inStock` flag and `quantity` client-side before dispatching to the cart store.
+3. **Stock validation** — checks the resolved stock state (static inventory, or a live provider when `stockCheckRequired`) before dispatching to the cart store.
 4. **Cart dispatch** — calls `addToCart()` on the `$cart` nanostore
 5. **UI feedback** — shows success/error state on the button
 
@@ -196,6 +198,19 @@ form.addEventListener("submit", async (e) => {
 ```
 
 The cart store itself uses nanostores `persistentMap` — see [[Cart and Checkout]] for the full cart system.
+
+## Live stock
+
+Products with `stockCheckRequired: true` query an external inventory provider at page load instead of trusting the static `.mdx` numbers.
+
+**Files**: `src/features/live-stock/**`
+
+- `check-live-stock.ts` — Astro Action gated on `type === "physical" && stockCheckRequired && status === "active"`. Clamps to `maxQuantity ?? 10` and fails closed (`unavailable`) on any error.
+- `ls.orchestrator.ts` — picks the provider from `ACTIVE_STOCK_PROVIDER` (default `baserow`).
+- `providers/baserow.adapter.ts` — Baserow adapter. `BASEROW_TABLE_ID` ships as an empty placeholder — set it per site or the action throws.
+- `live-stock.js` — client wrapper with in-flight dedup and a 5-minute sessionStorage cache (`invalidateStockCache()` busts it).
+
+The UI reflects state via `data-stock-badge` / `data-preorder-callout` and `applyStockState()` in `add-to-cart-form.js`. Quantity-limit copy lives in `qty-limit.copy.ts` (`getQtyLimitCopy()` / `isQtyLimitVisible()`). See [[Configuration]] §3 for the env vars.
 
 ## PurchaseSubscriptionForm
 
@@ -225,11 +240,11 @@ relatedProductIds:
 
 Uses Astro's content collection references. See [[Product Catalog#Related products]] for the schema.
 
-## AdditionalInfo
+## Accordion
 
-**Files**: `src/features/shop/AdditionalInfo/AdditionalInfo.astro`, `additional-info.js`
+**Files**: `src/components/Accordion/Accordion.astro`, `accordion.js`
 
-Accordion component for product details. Renders the `additionalInfo` array from the product schema:
+Shared `<accordion-list>` component used for product details and, with `faq`, blog post FAQs. Takes `items` (`{ summary, content }[]`), an optional `heading`, and `id`. Renders the product's `additionalInfo` array:
 
 ```mdx
 additionalInfo:
@@ -239,7 +254,7 @@ additionalInfo:
     content: "Keep in a cool, dry place. Best consumed within 2 weeks of opening."
 ```
 
-Each entry becomes an expandable section. Clicks toggle visibility with a smooth transition via `initAccordionAnimations` func from `utils.js.`
+Each entry becomes an expandable `<details>`, animated via `initAccordionAnimations(...)` from `utils.js`.
 
 
 ## Product SEO
@@ -252,8 +267,9 @@ Generates Schema.org `Product` + `AggregateOffer` for each product page. Include
 - **Offer count** — total variant combinations (multiplied across all groups)
 - **Availability** — `InStock`/`OutOfStock`/`PreOrder` based on status + per-variant inventory
 - **Shipping details** — `DefinedRegion` per destination country from `siteInfo.shippingDestinations`
-- **Brand** — from `siteInfo.businessName`
+- **Brand** — per-product `brand` field, falling back to the organization `@id`
 - **Category** — formatted from category/subcategory slug
+- **Seller** — references the organization `@id`
 
 ```ts
 export function buildProductSchema(product, pageUrl) {
@@ -275,7 +291,8 @@ Imports and registers all Web Components needed for shop pages:
 ```js
 import "@components/Carousel/base-carousel.js";
 import "@components/DatePicker/date-picker.js";
-import "./AdditionalInfo/additional-info.js";
+import "@components/Accordion/accordion.js";
+import "@components/YouTubeModal/youtube-modal.js";
 import "./VariantSelector/variant-selector.js";
 import "./AddToCartForm/add-to-cart-form.js";
 import "./PurchaseSubscriptionForm/purchase-subscription.js";
@@ -304,7 +321,7 @@ if (!customElements.get("variant-selector")) {
 | `src/features/shop/QuickViewModal/` | Dialog-based product preview via fetch |
 | `src/features/shop/PurchaseSubscriptionForm/` | Subscription purchase form with schedule |
 | `src/features/shop/RelatedProducts.astro` | Related products carousel |
-| `src/features/shop/AdditionalInfo/` | Product info accordion |
+| `src/components/Accordion/` | Shared accordion (product info + blog FAQ) |
 | `src/features/shop/product-schema.ts` | Schema.org Product + AggregateOffer builder |
 | `src/features/shop/shop-init.js` | Web Component registration |
 

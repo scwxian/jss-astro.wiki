@@ -108,10 +108,11 @@ export const createCheckoutSession = defineAction({
 
 ### 4. Idempotency
 
-All writes are idempotent-by-design. Three mechanisms guard against retries, replays, and double-sends:
+All writes are idempotent-by-design. Four mechanisms guard against retries, replays, and double-sends:
 
 - **Checkout Lock** (KV, SHA-256 hash) — duplicate submissions return existing URL, preventing double-charge.
 - **Webhook Updates** (D1, atomic `WHERE status = 'pending'`) — silently skips duplicate events.
+- **Webhook Event Dedup** (KV, `wh_${eventId}` → 24h TTL) — Stripe re-deliveries are skipped before processing.
 - **Alert Deduplication** (KV, per-channel hash → 5-min TTL) — prevents notification spam.
 
 ```
@@ -205,7 +206,8 @@ User Browser                          Cloudflare Workers
     │  ├─ validateCartProducts              │
     │  ├─ calculateFinalPrice               ├─ Calc Engine Pipeline
     │  ├─ createCheckoutSession             │   basePrice → promos → shipping
-    │  └─ getOrderStatus (called by PP)     │   → taxes → subscription multiplier
+    │  ├─ getOrderStatus (called by PP)     │   → taxes → subscription multiplier
+    │  └─ checkLiveStock                    │
     │                                       │
     │                                       ├─ Payment Gateway Factory
     │                                       │   ├─ Chip-in Adapter
@@ -234,7 +236,7 @@ User Browser                          Cloudflare Workers
 
 | Dependency | Purpose |
 |-----------|---------|
-| [Astro 6](https://astro.build) | Static site + server actions |
+| [Astro 7](https://astro.build) | Static site + server actions |
 | [@astrojs/cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/) | Workers adapter (sessions, KV bindings) |
 | [@astrojs/mdx](https://docs.astro.build/en/guides/markdown-content/) | MDX content |
 | [@astrojs/sitemap](https://docs.astro.build/en/guides/integrations-guide/sitemap/) | Auto-generated sitemap |

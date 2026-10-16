@@ -12,6 +12,7 @@
 * [[Calc Engine]]
  * [[Cart and Checkout]]
  * [[Product Catalog]]
+ * [[Blog System]]
  * [[Payment Gateways and Post-Purchase]]
  * [[Collections System]]
  * [[Shop and Product UI]]

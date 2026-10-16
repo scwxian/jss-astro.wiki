@@ -73,7 +73,7 @@ export function updateQuantity(skuKey: string, quantity: number): void { ... }
 
 ### Cart Popover & Validation
 
-Cart Popover currently exists for all pages that use `StandardLayout.astro` as the base. Triggered by simple cart button FAB.
+Cart Popover exists on every page using `StandardLayout.astro`, triggered by the cart-button FAB. Visibility is driven by `hideCartFAB` (per product) or `cartFabMode="auto"` (hide while the cart is empty), synced by `syncCartFabVisibility()` in `cart-init.js`.
 
 It shows all one-time cart items, and easily allows updating quantities and removing items from cart. The subtotal is calculated via nanostores compute — simple displayPrice * quantity. It doesn't touch or involve the calc engine.
 
@@ -300,7 +300,7 @@ This updates `worker-configuration.d.ts` with type-safe D1 bindings.
 
 ## Astro Actions Reference
 
-All 5 actions registered in `src/actions/index.ts` are related to the cart & checkout feature:
+Five of the six actions registered in `src/actions/index.ts` belong to cart & checkout. (`checkLiveStock` lives in [[Shop and Product UI#live-stock]].)
 
 | Action | Input | Output | Used by |
 |--------|-------|--------|---------|
@@ -309,6 +309,7 @@ All 5 actions registered in `src/actions/index.ts` are related to the cart & che
 | `calculateFinalPrice` | `{ items, deliveryMethod, promoCode? }` | `CartState` (pricing breakdown) | Checkout form (price preview) |
 | `createCheckoutSession` | `CheckoutPayload` (discriminated) | `{ redirectUrl, sessionId }` | Checkout form (submit) |
 | `getOrderStatus` | `{ transactionId }` | `OrderRow` or `null` | Success page (polling) |
+| `checkLiveStock` | `{ slug }` | `LiveStockResult` | Product pages (live inventory) |
 
 
 ## Order Lifecycle
